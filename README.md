@@ -15,6 +15,7 @@ Eksperimen pengenalan wajah untuk aplikasi Visura (kiosk presensi berbasis Flutt
 | `models/export/` | Model final untuk Flutter (`visura_face.tflite`) |
 | `notebooks/` | Notebook eksperimen 01–05 |
 | `src/` | Fungsi bersama: `config`, `detection`, `embedding`, `evaluation` |
+| `scripts/cek_foto.py` | Jalankan seluruh pipeline pada satu foto dan cetak tiap langkah (untuk mencocokkan hasil aplikasi Flutter) |
 | `results/` | Grafik (`figures/`) dan tabel CSV (`tables/`) untuk laporan |
 
 ## Urutan notebook
