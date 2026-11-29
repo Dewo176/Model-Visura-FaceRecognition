@@ -16,6 +16,9 @@ models/pretrained/*
 !models/pretrained/.gitkeep
 models/export/*
 !models/export/.gitkeep
+# panduan Flutter + konfigurasi (threshold dll.) tetap disimpan di git
+!models/export/README.md
+!models/export/visura_face_config.json
 
 # OS / editor
 .DS_Store
