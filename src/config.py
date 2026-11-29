@@ -10,6 +10,7 @@ LFW_SIM_DIR = DATA_DIR / "lfw_sim"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 CONSENT_DIR = DATA_DIR / "consent"   # RAHASIA - jangan di-commit
+KAGGLE_DIR = DATA_DIR / "kaggle_faces"  # dataset Kaggle vasukipatel/face-recognition-dataset (notebook 06)
 
 MODELS_DIR = ROOT_DIR / "models"
 PRETRAINED_DIR = MODELS_DIR / "pretrained"

@@ -25,6 +25,7 @@ Eksperimen pengenalan wajah untuk aplikasi Visura (kiosk presensi berbasis Flutt
 3. `03_perbandingan_model.ipynb` — baseline 16×16 vs LBPH vs MobileFaceNet vs FaceNet
 4. `04_threshold_tuning.ipynb` — tentukan threshold, hitung FAR/FRR
 5. `05_export_tflite.ipynb` — ekspor model terbaik
+6. `06_uji_dataset_lain.ipynb` — uji threshold (tanpa diubah) pada dataset Kaggle, skenario demo 20 mahasiswa. Butuh ZIP [Kaggle Face Recognition Dataset](https://www.kaggle.com/datasets/vasukipatel/face-recognition-dataset) diekstrak ke `data/kaggle_faces/`
 
 ## Persiapan
 
