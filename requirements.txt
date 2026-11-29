@@ -1,0 +1,17 @@
+# Dasar
+numpy
+pandas
+matplotlib
+scikit-learn
+tqdm
+
+# Pengolahan citra & wajah (versi contrib diperlukan untuk LBPH)
+opencv-contrib-python
+scikit-image
+
+# Deep learning & ekspor TFLite
+tensorflow
+
+# Notebook
+jupyter
+ipykernel

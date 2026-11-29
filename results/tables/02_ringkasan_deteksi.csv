@@ -1,0 +1,4 @@
+dataset,split,jumlah_foto,berhasil,lebih_dari_1_wajah,gagal,persen_berhasil
+lfw_sim,enroll,1223,1223,248,0,100.0
+lfw_sim,impostor,6500,6500,1162,0,100.0
+lfw_sim,probe,3036,3036,520,0,100.0

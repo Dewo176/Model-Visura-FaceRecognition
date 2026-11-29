@@ -1,0 +1,20 @@
+{
+  "model": "mobilefacenet",
+  "file_model": "mobilefacenet.tflite",
+  "metric": "cosine",
+  "threshold": 0.609,
+  "aturan": "terima bila skor kemiripan tertinggi >= threshold, sebagai orang dengan skor tertinggi",
+  "target_lolos_per_scan": 0.01,
+  "n_mahasiswa": 1000,
+  "target_far_per_pasangan": 1.0050285349061383e-05,
+  "margin_keamanan": true,
+  "hasil_uji": {
+    "dataset": "lfw_sim",
+    "far_per_pasangan": 1.0729283225042562e-05,
+    "perkiraan_lolos_per_scan": 0.010671986714494541,
+    "diterima_benar": 0.9007328447701533,
+    "salah_orang": 0.001998667554963358,
+    "ditolak": 0.09726848767488341,
+    "ditolak_setelah_2_percobaan": 0.043478260869565216
+  }
+}

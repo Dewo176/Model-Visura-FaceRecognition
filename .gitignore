@@ -1,0 +1,22 @@
+# Virtual environment
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Data (besar / pribadi) - struktur folder tetap disimpan lewat .gitkeep
+data/**/*
+!data/**/
+!data/**/.gitkeep
+
+# Model (berukuran besar)
+models/pretrained/*
+!models/pretrained/.gitkeep
+models/export/*
+!models/export/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
