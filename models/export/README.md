@@ -14,16 +14,17 @@ Dibuat otomatis oleh `notebooks/05_export_tflite.ipynb`. Semua angka ada juga di
 ## Alur (harus sama persis dengan eksperimen)
 
 1. **Gambar kamera**: putar sampai tegak dan **jangan dicerminkan** (preview kamera depan biasanya dicerminkan, data gambarnya tidak). Enroll dan scan harus diperlakukan sama.
-2. **Deteksi wajah + 5 titik** dengan urutan: mata kanan, mata kiri, ujung hidung, sudut mulut kanan, sudut mulut kiri (*kanan = kanan orangnya = sisi kiri gambar*). Abaikan wajah dengan skor < 0.7. Bila ada > 1 wajah, ambil yang terbesar.
+2. **Perkecil foto** bila sisi terpanjangnya > 640 px: skala = 640 / sisi terpanjang, ukuran baru = `round(lebar * skala) x round(tinggi * skala)`, interpolasi rata-rata/area (fungsi `perkecil` di bawah). YuNet gagal pada wajah yang memenuhi foto, seperti di kiosk. **Langkah 3-4 dilakukan pada foto yang sudah diperkecil.**
+3. **Deteksi wajah + 5 titik** dengan urutan: mata kanan, mata kiri, ujung hidung, sudut mulut kanan, sudut mulut kiri (*kanan = kanan orangnya = sisi kiri gambar*). Abaikan wajah dengan skor < 0.7. Bila ada > 1 wajah, ambil yang terbesar.
    - Eksperimen memakai **YuNet** (`face_detection_yunet_2023mar.onnx`). Paket OpenCV untuk Flutter (mis. `opencv_dart`) umumnya menyediakan `FaceDetectorYN`; cek dokumentasi versinya.
    - Detektor lain (mis. Google ML Kit) memberi titik yang definisinya sedikit berbeda (mis. *pangkal* hidung, bukan ujung hidung). Bila dipakai, **threshold harus diuji ulang**.
-3. **Alignment** ke 112x112 dengan transformasi similarity least-squares (fungsi `similarityTransform` di bawah), interpolasi bilinear, tepi diperpanjang.
-4. **Preprocessing**: RGB, setiap kanal `(piksel - 128) / 128`.
-5. **Model** -> 192 angka -> **normalisasi L2**.
-6. **Enroll**: rata-rata embedding 1-3 foto, lalu normalisasi L2 -> simpan sebagai template mahasiswa.
-7. **Scan**: hitung cosine (dot product) ke **semua** template, ambil yang tertinggi.
+4. **Alignment** ke 112x112 (pada foto yang sudah diperkecil) dengan transformasi similarity least-squares (fungsi `similarityTransform` di bawah), interpolasi bilinear, tepi diperpanjang.
+5. **Preprocessing**: RGB, setiap kanal `(piksel - 128) / 128`.
+6. **Model** -> 192 angka -> **normalisasi L2**.
+7. **Enroll**: rata-rata embedding 1-3 foto, lalu normalisasi L2 -> simpan sebagai template mahasiswa.
+8. **Scan**: hitung cosine (dot product) ke **semua** template, ambil yang tertinggi.
    **Terima bila skor >= 0.609**, sebagai mahasiswa dengan skor tertinggi. Selain itu **tolak**.
-8. **Batasi percobaan ulang.** Target "orang asing lolos <= 1%" berlaku **per scan**; bila boleh mencoba 2 kali, peluang lolos per kunjungan kira-kira 2x lipat.
+9. **Batasi percobaan ulang.** Target "orang asing lolos <= 1%" berlaku **per scan**; bila boleh mencoba 2 kali, peluang lolos per kunjungan kira-kira 2x lipat.
 
 Threshold 0.609 dipilih untuk +-1,000 mahasiswa terdaftar. Bila jumlahnya jauh lebih besar, peluang orang asing lolos ikut naik; jalankan ulang notebook 04 dengan `N_MAHASISWA` yang baru.
 
@@ -65,6 +66,18 @@ List<double> similarityTransform(List<List<double>> src) {
   final tx = mdx - (a * msx - b * msy);
   final ty = mdy - (b * msx + a * msy);
   return [a, -b, tx, b, a, ty];
+}
+
+/// Langkah 2: perkecil foto agar sisi terpanjang <= 640 px (seperti cv2.INTER_AREA).
+/// Deteksi YuNet dan warpFace dijalankan pada HASIL fungsi ini.
+img.Image perkecil(img.Image foto, {int sisiMaks = 640}) {
+  final sisi = max(foto.width, foto.height);
+  if (sisi <= sisiMaks) return foto;
+  final s = sisiMaks / sisi;
+  return img.copyResize(foto,
+      width: (foto.width * s).round(),
+      height: (foto.height * s).round(),
+      interpolation: img.Interpolation.average);
 }
 
 /// Potong wajah 112x112 seperti cv2.warpAffine (bilinear, tepi diperpanjang).
@@ -148,9 +161,9 @@ String? identify(List<double> e, Map<String, List<double>> templates) {
 
 `test_vectors.json` berisi, untuk setiap gambar contoh:
 
-1. `original` + `landmarks_5` -> hitung `similarityTransform` -> bandingkan dengan `matriks_alignment` (selisih <= 0.001).
+1. `original` + `landmarks_5` -> hitung `similarityTransform` -> bandingkan dengan `matriks_alignment` (selisih <= 0.001). Titik dan matriks memakai koordinat foto yang sudah diperkecil.
 2. `aligned` (PNG 112x112) -> `embed` -> bandingkan dengan `embedding` (cosine >= 0.9999).
-3. `original` -> `warpFace` -> `embed` -> cosine dengan `embedding` >= 0.99 (interpolasi boleh sedikit berbeda).
+3. `original` -> `perkecil` -> deteksi YuNet -> `warpFace` -> `embed` -> cosine dengan `embedding` >= 0.99 (interpolasi boleh sedikit berbeda). Contoh `BESAR_*.png` (1000x1000, peran `uji_besar`) WAJIB lolos: `perkecil` harus menghasilkan `ukuran_diperkecil` dan wajahnya harus terdeteksi.
 4. `template` + `uji_pencocokan` -> `cosine` dan `identify` harus memberi `skor` dan `keputusan` yang sama.
 
 Bila semua lolos, implementasi Flutter sama dengan eksperimen dan threshold 0.609 boleh dipakai.

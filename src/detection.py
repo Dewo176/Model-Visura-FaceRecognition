@@ -1,5 +1,10 @@
 """Fungsi deteksi + alignment wajah (dipakai di notebook 02).
 
+Langkah 0: foto diperkecil (interpolasi area) sampai sisi terpanjangnya <= 640 px.
+YuNet gagal pada wajah yang sangat besar (wajah memenuhi foto, seperti di kiosk);
+deteksi DAN alignment dilakukan pada foto yang sudah diperkecil ini.
+Foto LFW (250x250) tidak berubah oleh langkah ini.
+
 Detektor: YuNet (OpenCV `cv2.FaceDetectorYN`). Untuk setiap wajah, YuNet memberi
 bounding box + 5 titik wajah (mata kanan, mata kiri, hidung, sudut mulut kanan,
 sudut mulut kiri) + skor keyakinan.
@@ -36,6 +41,8 @@ ARCFACE_TEMPLATE_112 = np.array([
 
 SCORE_THRESHOLD = 0.7   # wajah dengan skor < ini diabaikan
 NMS_THRESHOLD = 0.3
+SISI_MAKSIMUM = 640     # foto diperkecil sampai sisi terpanjang <= ini sebelum deteksi
+VERSI_PIPELINE = "1.1"  # 1.0 = tanpa perkecil; 1.1 = dengan perkecil (cache lama tidak dipakai lagi)
 
 _detector = None
 
@@ -78,6 +85,20 @@ def get_detector(score_threshold: float = SCORE_THRESHOLD) -> cv2.FaceDetectorYN
             str(YUNET_PATH), "", (320, 320), score_threshold, NMS_THRESHOLD, 5000)
     _detector.setScoreThreshold(score_threshold)
     return _detector
+
+
+def perkecil(image: np.ndarray, sisi_maksimum: int = SISI_MAKSIMUM) -> tuple[np.ndarray, float]:
+    """Perkecil foto (interpolasi area) agar sisi terpanjang <= sisi_maksimum.
+
+    Ukuran baru dibulatkan ke atas pada .5 (`int(x + 0.5)`, sama dengan `round()` di Dart).
+    Kembalikan (foto_kecil, skala). Foto yang sudah cukup kecil dikembalikan apa adanya (skala 1).
+    """
+    h, w = image.shape[:2]
+    if max(h, w) <= sisi_maksimum:
+        return image, 1.0
+    s = sisi_maksimum / max(h, w)
+    ukuran = (int(w * s + 0.5), int(h * s + 0.5))
+    return cv2.resize(image, ukuran, interpolation=cv2.INTER_AREA), s
 
 
 def detect_faces(image: np.ndarray, score_threshold: float = SCORE_THRESHOLD) -> np.ndarray:
@@ -145,13 +166,14 @@ def align_face(image: np.ndarray, landmarks: np.ndarray,
 
 def detect_and_align(image: np.ndarray, size: tuple[int, int] = FACE_SIZE,
                      pick: str = "largest", score_threshold: float = SCORE_THRESHOLD):
-    """Deteksi wajah, pilih satu, lalu alignment.
+    """Perkecil foto, deteksi wajah, pilih satu, lalu alignment (semuanya pada foto yang diperkecil).
 
     Kembalikan (wajah_112, info) atau (None, info) bila tidak ada wajah.
-    `info` berisi: n_wajah, skor, bbox, landmarks.
+    `info` berisi: n_wajah, skor, bbox, landmarks (koordinat foto yang diperkecil), skala.
     """
+    image, skala = perkecil(image)
     faces = detect_faces(image, score_threshold)
-    info = {"n_wajah": len(faces), "skor": None, "bbox": None, "landmarks": None}
+    info = {"n_wajah": len(faces), "skor": None, "bbox": None, "landmarks": None, "skala": skala}
     if len(faces) == 0:
         return None, info
     face = faces[pick_face(faces, image.shape, pick)]

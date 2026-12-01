@@ -84,6 +84,12 @@ def proses(path: Path, embedder, cetak: bool = True) -> dict | None:
     p(f"\n=== {path.name}")
     p(f"[1] Foto      : {w}x{h} piksel setelah rotasi EXIF (tag orientasi = {orientasi}"
       f"{', tidak diputar' if orientasi == 1 else ', SUDAH diputar'})")
+    img, skala = det.perkecil(img)
+    if skala < 1:
+        p(f"    diperkecil: {img.shape[1]}x{img.shape[0]} (skala {skala:.6f}, interpolasi area, sisi maks "
+          f"{det.SISI_MAKSIMUM} px); langkah berikutnya memakai foto ini")
+    else:
+        p(f"    tidak diperkecil (sisi terpanjang <= {det.SISI_MAKSIMUM} px)")
 
     faces = det.detect_faces(img)
     p(f"[2] Deteksi   : {len(faces)} wajah dengan skor >= {det.SCORE_THRESHOLD} (YuNet, NMS {det.NMS_THRESHOLD})")
@@ -99,7 +105,7 @@ def proses(path: Path, embedder, cetak: bool = True) -> dict | None:
     # dibulatkan 3 desimal, sama dengan test_vectors, agar matriksnya bisa dibandingkan persis
     lm = faces[i][4:14].reshape(5, 2).astype(np.float64).round(3)
     nama_titik = ["mata kanan", "mata kiri", "ujung hidung", "mulut kanan", "mulut kiri"]
-    p("[3] 5 titik   :")
+    p("[3] 5 titik   :" + ("  (koordinat foto yang diperkecil)" if skala < 1 else ""))
     for nama, (x, y) in zip(nama_titik, lm):
         p(f"    {nama:12s} x={x:8.3f}  y={y:8.3f}")
 
@@ -119,7 +125,8 @@ def proses(path: Path, embedder, cetak: bool = True) -> dict | None:
     e = embedder(wajah).astype(np.float64)
     p(f"[6] Embedding : {len(e)} angka, panjang L2 = {np.linalg.norm(e):.6f}")
     p(f"    8 angka pertama: {e[:8].round(6).tolist()}")
-    return {"file": path.name, "orientasi_exif": orientasi, "n_wajah": int(len(faces)),
+    return {"file": path.name, "orientasi_exif": orientasi, "skala_perkecil": round(skala, 6),
+            "ukuran_diperkecil": [int(img.shape[1]), int(img.shape[0])], "n_wajah": int(len(faces)),
             "skor_deteksi": float(faces[i][14]), "landmarks_5": lm.round(3).tolist(),
             "matriks_alignment": M.round(6).tolist(), "embedding": e.round(6).tolist(), "_wajah": wajah}
 
